@@ -6,6 +6,7 @@
 ## Backlog
 - [ ] `(bug)` [cdc-event-fields-dropped](ISSUES/bug--cdc-event-fields-dropped.md)
 - [ ] `(bug)` [missing-core-mesh-exports](ISSUES/bug--missing-core-mesh-exports.md)
+- [ ] `(debt)` [ci-perf-benchmarks](ISSUES/debt--ci-perf-benchmarks.md) - plan approved
 - [ ] `(debt)` [replace-commit-path-consistency](ISSUES/debt--replace-commit-path-consistency.md)
 - [ ] `(docs)` [readme-claims-mismatch](ISSUES/docs--readme-claims-mismatch.md)
 - [ ] `(task)` [docs-static-publish](ISSUES/task--docs-static-publish.md)
