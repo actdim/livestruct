@@ -61,3 +61,18 @@ pnpm --dir src --filter @actdim/livestruct run typecheck
 pnpm --dir src --filter @actdim/livestruct run lint
 pnpm --dir src --filter @actdim/livestruct build
 ```
+
+## Revision 2 (2026-12-06T19:37:32Z, along plan revise)
+
+Reason: Audit: preserve watch:false and wa-sqlite Node alias via mergeConfig in perf/spikes Vitest configs
+
+# Architectural & Codebase Audit Refinements (Wave 2, Step 8)
+
+Execution Mode: Direct
+
+## Mandatory Implementation Corrections for `hydrogen high`
+
+1. **Preserve `watch: false` and `@livestore/wa-sqlite` Alias in New Vitest Configs (`Step 3`)**:
+   - Notice `src/packages/livestruct/package.json:94` runs `"npx vitest --config=... --no-cache"` WITHOUT `run` ONLY because `vitest.node.config.ts:11` sets `watch: false`, and `:30` maps `'@livestore/wa-sqlite/dist/wa-sqlite.mjs': waSqliteNodePath`!
+   - Build `vitest.perf.config.ts` and `vitest.spikes.config.ts` with `mergeConfig(nodeConfig, defineConfig({ test: { name: 'perf', include: ['tests/**/*.perf.{test,spec}.ts'], exclude: ['node_modules/**', 'dist/**'] } }))` (and `'spikes'` with `include: ['spikes/**/*.{test,spec}.ts']`, `exclude: ['node_modules/**', 'dist/**']`), or explicitly include `watch: false` AND the `wa-sqlite` alias + `setupFiles` so neither `test:perf` nor `test:spikes` hangs in watch mode or fails WASM SQLite resolution.
+   - Check `src/packages/livestruct/package.json:99` (`"lint": "npx eslint src"`) and `tsconfig.dev.json` to ensure `tests/lazyCommit.perf.test.ts` is included in `tsconfig.dev.json` `include` array so `pnpm --dir src --filter @actdim/livestruct run typecheck` checks it cleanly.
