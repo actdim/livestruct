@@ -3,15 +3,17 @@ protocol: along
 protocol_version: "4.9.1"
 slug: ci-perf-benchmarks
 type: debt
-status: open
+status: done
+completed: 2026-12-08
 priority: medium
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-08
 agent: antigravity
 tags: [testing, perf, ci]
 blocked_by: []
 related:
   - mempart:debt--livestruct-ci-perf-benchmarks
+  - debt--patch-allocation-and-perf-check
 plan_status: approved
 ---
 
@@ -30,8 +32,12 @@ Because root `ci:test:unit` runs `pnpm -r --filter "./packages/*" ... run test` 
 - REQ-2: Extracted `doc.patch` micro-benchmark tests and `spikes/livestore/**/*.test.ts` MUST remain runnable via dedicated scripts (`pnpm test:perf` using `vitest.perf.config.ts` and `pnpm test:spikes` using `vitest.spikes.config.ts`) so manual performance evaluation is preserved.
 - REQ-3: Functional coverage of deferred commit batching and rollback in `tests/lazyCommit.test.ts` MUST remain in `pnpm test` with zero loss of behavioral assertions.
 
+## Findings (Isolated `test:perf` Execution)
+- Preserving the original 500-iteration warm-up and `p99 <= 0.3 ms` / `max <= 1.0 ms` thresholds in `tests/lazyCommit.perf.test.ts` confirms why the micro-benchmark cannot gate CI `pnpm test`: while `median` (`0.007-0.012 ms`) and `p99` (`0.016-0.031 ms <= 0.3 ms`) pass comfortably, `~16 KB/call` (`30.66 MB` over 2000 calls) triggers a single V8 `Scavenge` / `Mark-Compact` GC pause (`1.37-7.67 ms` across runs; `0.1543 ms` with prior `gc()`).
+- Follow-up optimization and GC-resilient benchmark work is tracked in `debt--patch-allocation-and-perf-check`.
+
 ## Acceptance Criteria
-- [ ] `pnpm --filter @actdim/livestruct test` excludes timing assertions and `spikes/**` and finishes cleanly under parallel `ci:test:unit` load.
-- [ ] `pnpm --filter @actdim/livestruct test:perf` runs the extracted micro-benchmark suite on demand.
-- [ ] `pnpm --filter @actdim/livestruct test:spikes` runs `spikes/**/*.test.ts` on demand.
-- [ ] `docs/` or package `README` / `AGENTS` mentions `test:perf` / `test:spikes` if test commands are documented there.
+- [x] `pnpm --filter @actdim/livestruct test` excludes timing assertions and `spikes/**` and finishes cleanly under parallel `ci:test:unit` load.
+- [x] `pnpm --filter @actdim/livestruct test:perf` runs the extracted micro-benchmark suite on demand.
+- [x] `pnpm --filter @actdim/livestruct test:spikes` runs `spikes/**/*.test.ts` on demand.
+- [x] `docs/` or package `README` / `AGENTS` mentions `test:perf` / `test:spikes` if test commands are documented there.
