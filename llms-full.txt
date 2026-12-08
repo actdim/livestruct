@@ -282,7 +282,7 @@ See the following engineering guidelines:
 
 - **Package**: `@actdim/livestruct` - reactive document and record abstraction over LiveStore (reactive SQLite and event sourcing): `createLiveStruct` store, `LiveCollection` / `LiveDocument` with committed, pending and remote-overlay layers, `CommitScheduler`, `OverlayChannel`, typed lenses, and the `LiveDocEngine` / `LiveEngineAccess` engine with a CDC stream.
 - **Entry points**: `.` (`src/index.ts`), `./engine`, `./worker`, `./shared-worker` (plus `./lens`, `./document` via `./*`). ESM only. Peers pinned to the mempart catalog: `@livestore/livestore` / `@livestore/adapter-web` `0.5.0`, `effect` `4.0.3`; also `mobx`, `rxjs`, `@actdim/utico`, optional `@actdim/msgmesh`.
-- **Commands** (package folder): `pnpm run build`, `pnpm run typecheck`, `pnpm run test` (Vitest node), `pnpm run test:browser` (Playwright), `pnpm run docs:build` (VitePress, published to https://actdim.github.io/livestruct/ by `.github/workflows/pages.yml`).
+- **Commands** (package folder): `pnpm run build`, `pnpm run typecheck`, `pnpm run test` (Vitest node), `pnpm run test:perf` (micro-benchmarks), `pnpm run test:spikes` (LiveStore spikes), `pnpm run test:browser` (Playwright), `pnpm run docs:build` (VitePress, published to https://actdim.github.io/livestruct/ by `.github/workflows/pages.yml`).
 - **Demo**: `demo/` holds `@actdim/livestruct-demo` (Vite + React CAD showcase, also the Playwright harness). It has no Along context of its own: its docs are `docs/topic--demo-architecture.md`, `topic--demo-domain-model.md`, `topic--demo-setup-and-workflow.md`, its scope and roadmap are in `.along/VISION.md`, and its issues go in this repository's `.along/`. `pnpm-workspace.yaml` (packages `.` and `demo`, catalog for livestore / effect) links this library to it as `workspace:*`; the demo is outside the library build, tests and npm tarball. The Pages workflow deploys it at https://actdim.github.io/livestruct/demo/.
 - **Knowledge Base**: `docs/INDEX.md`; regenerate `docs/INDEX.md`, `llms.txt` and `llms-full.txt` with `along kb-sync <absolute package path>` after doc changes.
 - **Versioning**: submodule of the mempart pnpm monorepo under one unified version; never bump `package.json` here in isolation (mempart `pnpm run version:sync <version>` only).
@@ -2618,10 +2618,11 @@ For consuming the package in an application, see the [Integration Guide](./topic
 | `src/document/` | `LiveDocumentImpl`, `LiveCollectionImpl`, `CommitScheduler`, `OverlayChannel`, helpers. |
 | `src/lens/` | `NestedPath` / `PathValue` types and immutable path helpers. |
 | `tests/*.test.ts` | Vitest node suites (document, collection, engine, engine correctness, lazy commit, lens, LiveStore engine). |
+| `tests/*.perf.test.ts` | Wall-clock timing micro-benchmarks (excluded from default `pnpm test`; run with `pnpm test:perf`). |
 | `tests/types/` | Type-level tests (`*.test-d.ts`). |
 | `tests/browser/` | Playwright specs run against `livestruct-demo`. |
 | `demo/` | `@actdim/livestruct-demo` app (Vite + React), a member of this repository's pnpm workspace (`pnpm-workspace.yaml`: `.` and `demo`); not part of the npm package. Deployed at https://actdim.github.io/livestruct/demo/. |
-| `spikes/` | LiveStore integration spikes (also picked up by the node Vitest config). |
+| `spikes/` | LiveStore integration spikes (excluded from default `pnpm test`; run with `pnpm test:spikes`). |
 | `docs/` | Knowledge Base (this folder). |
 
 ## Scripts
@@ -2630,8 +2631,10 @@ All scripts are defined in `package.json` and run from `src/packages/livestruct`
 
 | Script | Command | Purpose |
 |---|---|---|
-| `pnpm test` | `vitest --config=vitest.node.config.ts --no-cache` | Node unit and correctness suites (in-memory LiveStore). |
+| `pnpm test` | `vitest --config=vitest.node.config.ts --no-cache` | Deterministic Node unit and correctness suites (in-memory LiveStore; excludes `*.perf.*` and `spikes/**`). |
 | `pnpm test:w` | `vitest --config=vitest.node.config.ts --watch` | Same, in watch mode. |
+| `pnpm test:perf` | `vitest --config=vitest.perf.config.ts --no-cache` | Wall-clock performance micro-benchmarks (`tests/**/*.perf.{test,spec}.ts`). |
+| `pnpm test:spikes` | `vitest --config=vitest.spikes.config.ts --no-cache` | LiveStore integration spikes (`spikes/**/*.{test,spec}.ts`). |
 | `pnpm test:browser` | `playwright test` | Chromium suite against the `livestruct-demo` preview server. |
 | `pnpm build` | `tsc -b tsconfig.json && vite build` | Type-check, then build ES modules and `.d.ts` files into `dist/` (one output file per source file, `preserveModules`). |
 | `pnpm typecheck` | `tsc -b tsconfig.json` | Type-check only. |
@@ -2648,14 +2651,20 @@ Peer dependencies are externalized by the build (`packageConfig.ts` `externals`)
 Unit and correctness test suites run in Node environment using in-memory LiveStore engine adapters:
 
 ```bash
-# Run all unit tests
+# Run deterministic unit tests
 pnpm test
 
 # Run tests in watch mode
 pnpm test:w
+
+# Run wall-clock performance micro-benchmarks on demand
+pnpm test:perf
+
+# Run LiveStore spike tests on demand
+pnpm test:spikes
 ```
 
-`vitest.node.config.ts` aliases `@livestore/wa-sqlite/dist/wa-sqlite.mjs` to the Node build `wa-sqlite.node.mjs`; without it LiveStore tries to load the browser WASM loader in Node. Tests run in the `forks` pool with `isolate: false` and include both `tests/**` and `spikes/**` (browser specs under `tests/browser/**` are excluded). `tests/helpers.ts` provides `nextEmission(obs$, predicate, timeoutMs)` for awaiting stream emissions without fixed sleeps.
+`vitest.node.config.ts` aliases `@livestore/wa-sqlite/dist/wa-sqlite.mjs` to the Node build `wa-sqlite.node.mjs`; without it LiveStore tries to load the browser WASM loader in Node. Tests run in the `forks` pool with `isolate: false`. The default `vitest.node.config.ts` runs functional suites in `tests/**` while excluding `tests/**/*.perf.{test,spec}.ts`, `tests/browser/**`, and `spikes/**`. Dedicated configs (`vitest.perf.config.ts` and `vitest.spikes.config.ts`) inherit the same base Node configuration via `mergeConfig` to run micro-benchmarks (`pnpm test:perf`) and spikes (`pnpm test:spikes`) on demand. `tests/helpers.ts` provides `nextEmission(obs$, predicate, timeoutMs)` for awaiting stream emissions without fixed sleeps.
 
 ### Browser Tests
 

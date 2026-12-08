@@ -24,6 +24,8 @@
         "package.json",
         "vite.config.ts",
         "vitest.node.config.ts",
+        "vitest.perf.config.ts",
+        "vitest.spikes.config.ts",
         "vitest.setup.ts",
         "playwright.config.ts"
     ],

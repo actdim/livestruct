@@ -5,7 +5,7 @@ slug: setup-and-workflow
 title: Setup, Installation & Agent Workflows
 type: setup-workflow
 created: 2026-10-30
-updated: 2026-11-01
+updated: 2026-12-08
 tags: [setup, workflow, installation, lifecycle, quality-gates, playwright, testing]
 ---
 
@@ -30,10 +30,11 @@ For consuming the package in an application, see the [Integration Guide](./topic
 | `src/document/` | `LiveDocumentImpl`, `LiveCollectionImpl`, `CommitScheduler`, `OverlayChannel`, helpers. |
 | `src/lens/` | `NestedPath` / `PathValue` types and immutable path helpers. |
 | `tests/*.test.ts` | Vitest node suites (document, collection, engine, engine correctness, lazy commit, lens, LiveStore engine). |
+| `tests/*.perf.test.ts` | Wall-clock timing micro-benchmarks (excluded from default `pnpm test`; run with `pnpm test:perf`). |
 | `tests/types/` | Type-level tests (`*.test-d.ts`). |
 | `tests/browser/` | Playwright specs run against `livestruct-demo`. |
 | `demo/` | `@actdim/livestruct-demo` app (Vite + React), a member of this repository's pnpm workspace (`pnpm-workspace.yaml`: `.` and `demo`); not part of the npm package. Deployed at https://actdim.github.io/livestruct/demo/. |
-| `spikes/` | LiveStore integration spikes (also picked up by the node Vitest config). |
+| `spikes/` | LiveStore integration spikes (excluded from default `pnpm test`; run with `pnpm test:spikes`). |
 | `docs/` | Knowledge Base (this folder). |
 
 ## Scripts
@@ -42,8 +43,10 @@ All scripts are defined in `package.json` and run from `src/packages/livestruct`
 
 | Script | Command | Purpose |
 |---|---|---|
-| `pnpm test` | `vitest --config=vitest.node.config.ts --no-cache` | Node unit and correctness suites (in-memory LiveStore). |
+| `pnpm test` | `vitest --config=vitest.node.config.ts --no-cache` | Deterministic Node unit and correctness suites (in-memory LiveStore; excludes `*.perf.*` and `spikes/**`). |
 | `pnpm test:w` | `vitest --config=vitest.node.config.ts --watch` | Same, in watch mode. |
+| `pnpm test:perf` | `vitest --config=vitest.perf.config.ts --no-cache` | Wall-clock performance micro-benchmarks (`tests/**/*.perf.{test,spec}.ts`). |
+| `pnpm test:spikes` | `vitest --config=vitest.spikes.config.ts --no-cache` | LiveStore integration spikes (`spikes/**/*.{test,spec}.ts`). |
 | `pnpm test:browser` | `playwright test` | Chromium suite against the `livestruct-demo` preview server. |
 | `pnpm build` | `tsc -b tsconfig.json && vite build` | Type-check, then build ES modules and `.d.ts` files into `dist/` (one output file per source file, `preserveModules`). |
 | `pnpm typecheck` | `tsc -b tsconfig.json` | Type-check only. |
@@ -60,14 +63,20 @@ Peer dependencies are externalized by the build (`packageConfig.ts` `externals`)
 Unit and correctness test suites run in Node environment using in-memory LiveStore engine adapters:
 
 ```bash
-# Run all unit tests
+# Run deterministic unit tests
 pnpm test
 
 # Run tests in watch mode
 pnpm test:w
+
+# Run wall-clock performance micro-benchmarks on demand
+pnpm test:perf
+
+# Run LiveStore spike tests on demand
+pnpm test:spikes
 ```
 
-`vitest.node.config.ts` aliases `@livestore/wa-sqlite/dist/wa-sqlite.mjs` to the Node build `wa-sqlite.node.mjs`; without it LiveStore tries to load the browser WASM loader in Node. Tests run in the `forks` pool with `isolate: false` and include both `tests/**` and `spikes/**` (browser specs under `tests/browser/**` are excluded). `tests/helpers.ts` provides `nextEmission(obs$, predicate, timeoutMs)` for awaiting stream emissions without fixed sleeps.
+`vitest.node.config.ts` aliases `@livestore/wa-sqlite/dist/wa-sqlite.mjs` to the Node build `wa-sqlite.node.mjs`; without it LiveStore tries to load the browser WASM loader in Node. Tests run in the `forks` pool with `isolate: false`. The default `vitest.node.config.ts` runs functional suites in `tests/**` while excluding `tests/**/*.perf.{test,spec}.ts`, `tests/browser/**`, and `spikes/**`. Dedicated configs (`vitest.perf.config.ts` and `vitest.spikes.config.ts`) inherit the same base Node configuration via `mergeConfig` to run micro-benchmarks (`pnpm test:perf`) and spikes (`pnpm test:spikes`) on demand. `tests/helpers.ts` provides `nextEmission(obs$, predicate, timeoutMs)` for awaiting stream emissions without fixed sleeps.
 
 ### Browser Tests
 

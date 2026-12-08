@@ -93,6 +93,8 @@
         "demo": "pnpm --dir demo dev",
         "test": "npx vitest --config=vitest.node.config.ts --no-cache",
         "test:w": "npx vitest --config=vitest.node.config.ts --watch",
+        "test:perf": "npx vitest --config=vitest.perf.config.ts --no-cache",
+        "test:spikes": "npx vitest --config=vitest.spikes.config.ts --no-cache",
         "test:browser": "playwright test",
         "build": "tsc -b tsconfig.json && vite build",
         "typecheck": "tsc -b tsconfig.json",
