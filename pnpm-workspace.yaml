@@ -18,5 +18,9 @@ overrides:
   effect: 4.0.3
   '@effect/platform-browser': 4.0.3
 
-onlyBuiltDependencies:
-  - esbuild
+allowBuilds:
+  esbuild: true
+  '@swc/core': true
+
+linkWorkspacePackages: true
+preferWorkspacePackages: true

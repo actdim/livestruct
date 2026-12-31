@@ -16,7 +16,7 @@ tags: [setup, workflow, vite, vitest, opfs, github-pages, ci, monorepo]
 ## 1. Prerequisites
 
 - **Node.js**: 22 (the version the Pages workflow uses).
-- **Package manager**: `pnpm` (CI pins 10.30.3).
+- **Package manager**: `pnpm` (`packageManager` pins 12.23.0).
 - **Workspace**: the demo lives in `demo/` of the livestruct repository. It depends on `@actdim/livestruct` as `workspace:*`, declares `catalog:` versions for `@livestore/livestore`, `@livestore/adapter-web`, `@livestore/wa-sqlite` and `effect`, and `>=1.12.0` ranges for `@actdim/msgmesh` and `@actdim/utico`. It installs inside a pnpm workspace that provides that catalog: the livestruct repository root (`pnpm-workspace.yaml` with packages `.` and `demo`, the other `@actdim` packages from npm) or the mempart monorepo (`src/pnpm-workspace.yaml` lists `packages/livestruct/demo`, all `@actdim` packages from their folders).
 - **Browser** (persistent mode): a secure context (`localhost` or HTTPS) with OPFS (`navigator.storage.getDirectory`), module `Worker`, `SharedWorker` and `BroadcastChannel`. A browser without `SharedWorker` cannot run the persisted multi-tab setup. Same-origin iframes need storage access, so private or third-party-cookie-restricted modes can block the dual view.
 
